@@ -60,6 +60,13 @@ Do not mark a dependency ported because headers exist or a non-Windows Premake b
 3. No supported GTA V iOS host extension API, render/input contract or ABI has been verified in the repository evidence.
 4. No iOS build, device launch, game connection or native invocation has been verified.
 
+
+
+### Dependency audit notes
+
+- `DEP-003` is a confirmed source-level build blocker in the current vendor integration: `code/vendor/leveldb.lua` defines `LEVELDB_PLATFORM_WINDOWS`, links `shlwapi`, and compiles Windows port/environment sources. See `LEVELDB_PORTABILITY_AUDIT.md`.
+- `NET-001` POSIX address handling is a candidate, but the current POSIX SRV lookup is a stub; see `NET_BASE_PORTABILITY_AUDIT.md`.
+
 ## Working rule
 
 Keep the Windows build graph unchanged. Prefer small, independently testable seams. Every claim must be labelled as one of: **source-audited**, **compiled**, **tested on iOS**, or **verified in GTA V**. These labels are not interchangeable.

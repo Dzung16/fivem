@@ -28,7 +28,7 @@ inline int OpenFileBeneath(int rootFd, std::string_view relativePath, int flags,
         return -1;
     }
 
-    int currentFd = dup(rootFd);
+    int currentFd = fcntl(rootFd, F_DUPFD_CLOEXEC, 0);
     if (currentFd < 0)
     {
         return -1;
@@ -80,7 +80,7 @@ inline bool CreateDirectoriesBeneath(int rootFd, std::string_view relativePath, 
         return true;
     }
 
-    int currentFd = dup(rootFd);
+    int currentFd = fcntl(rootFd, F_DUPFD_CLOEXEC, 0);
     if (currentFd < 0)
     {
         return false;
@@ -132,7 +132,7 @@ inline int OpenDirectoryBeneath(int rootFd, std::string_view relativePath)
 
     if (normalized.empty())
     {
-        return dup(rootFd);
+        return fcntl(rootFd, F_DUPFD_CLOEXEC, 0);
     }
 
     return OpenFileBeneath(rootFd, normalized, O_RDONLY | O_DIRECTORY);

@@ -1,0 +1,65 @@
+# iOS Port — Implementation Backlog
+
+Branch: `dyza16-ios`  
+Status: source-derived backlog; no implementation task is marked complete without a target build or test.
+
+## Priority 0 — Close the host contract gate
+
+| ID | Task | Evidence / acceptance |
+|---|---|---|
+| IOS-001 | Identify the exact GTA V iOS product and build | Product/version/build captured from the app's own About/version screen or vendor documentation |
+| IOS-002 | Establish the runtime model | Verified whether the game is native/local, streamed, or hosted by a compatibility layer |
+| IOS-003 | Verify the permitted extension boundary | Public/documented API or a separately controlled host build; no unsupported process injection |
+| IOS-004 | Record target ABI and deployment baseline | Architecture, ABI, minimum iOS version and SDK confirmed from authoritative build metadata |
+| IOS-005 | Verify render, input and lifecycle contracts | Documented host surface/render callback, input delivery and ready/pause/resume/shutdown callbacks |
+| IOS-006 | Complete a host feasibility decision | GO / CONDITIONAL / NO-GO with evidence links; no bridge implementation before GO |
+
+**Gate:** IOS-001 through IOS-006 are prerequisites for a real GTA V client bridge. A launcher screen or standalone build is not acceptance evidence.
+
+## Priority 1 — Build an isolated, host-independent core
+
+These tasks may proceed only as standalone engineering work while the host gate is blocked. They must not be described as a working GTA V client.
+
+| ID | Task | Initial scope | Acceptance |
+|---|---|---|---|
+| CORE-001 | Map resource-core dependency closure | Trace `citizen:resources:core`, `vfs:core`, `net:base`, `net:packet`, EASTL, MessagePack, cpp-url, pplx, TBB and Boost dependencies | Dependency table with source paths and platform-specific edges |
+| CORE-002 | Identify pure resource lifecycle code | Separate metadata, dependency ordering, start/stop state and event dispatch from game-native calls | Source map plus unit-testable seams; no behavior change |
+| CORE-003 | Audit VFS contract | Trace virtual paths, mounts, cache, atomic writes and sandbox assumptions | Platform-neutral VFS contract and iOS sandbox mapping proposal |
+| CORE-004 | Audit resource-client boundary | Trace HTTP, WebSocket, LevelDB and scripting dependencies from `citizen-resources-client/component.json` | Explicit dependency graph and replacement/port decisions |
+| CORE-005 | Define host-independent tests | Resource start/stop, dependency failure/cycles, event delivery, path traversal rejection and storage errors | Tests run on a supported development host; results recorded separately from iOS tests |
+
+## Priority 2 — Target-ABI dependency proof
+
+Do not mark a dependency ported because headers exist or a non-Windows Premake branch is present.
+
+| ID | Dependency | Required proof |
+|---|---|---|
+| DEP-001 | libuv | Built for the exact Apple target and linked by an iOS test target |
+| DEP-002 | curl + TLS backend | Built for the exact target; HTTPS request test passes |
+| DEP-003 | LevelDB | Apple-compatible port/environment layer; read/write/reopen test passes |
+| DEP-004 | MessagePack / Boost / EASTL / TBB / pplx / cpp-url | Compile and link audit for the chosen ABI and deployment baseline |
+| DEP-005 | Mono | Documented AOT/JIT execution mode and a minimal script-runtime test on target |
+| DEP-006 | V8 | Target-ABI build, runtime data packaging and minimal script execution test |
+| DEP-007 | NUI replacement | Selected supported UI host and lifecycle/input/clipboard/frame-delivery proof; do not assume desktop CEF works on iOS |
+
+## Priority 3 — GTA adapter (blocked until host gate is GO)
+
+| ID | Task | Required proof |
+|---|---|---|
+| GAME-001 | Host identity and lifecycle adapter | Exact game build identity plus ready/pause/resume/shutdown callbacks |
+| GAME-002 | Native invocation adapter | Verified native mapping and one harmless, documented host call |
+| GAME-003 | Filesystem adapter | Supported access to game/resource files without escaping app sandbox or bypassing protections |
+| GAME-004 | Input adapter | Touch/controller event reaches the game through its documented API |
+| GAME-005 | Renderer adapter | FiveM UI composes with the game's supported render surface/lifecycle |
+| GAME-006 | Session/network integration | Test-server handshake and session lifecycle verified against the host game's supported model |
+
+## Current blockers
+
+1. The source audit identifies desktop GTA V hooks, Win32/D3D11/Raw Input dependencies and x64 pattern scanning in the existing game integration.
+2. Current Mono/V8/CEF/curl/libuv/LevelDB build rules do not establish a complete iOS target stack.
+3. No supported GTA V iOS host extension API, render/input contract or ABI has been verified in the repository evidence.
+4. No iOS build, device launch, game connection or native invocation has been verified.
+
+## Working rule
+
+Keep the Windows build graph unchanged. Prefer small, independently testable seams. Every claim must be labelled as one of: **source-audited**, **compiled**, **tested on iOS**, or **verified in GTA V**. These labels are not interchangeable.

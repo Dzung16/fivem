@@ -21,6 +21,19 @@ The highest-risk prerequisite is still the host game integration: this repositor
 | GTA core startup | `code/components/gta-core-five/src/GameInit.cpp` uses MinHook, x64 patterns, `VirtualProtect`, Windows known-folder APIs (`SHGetKnownFolderPath`), and Windows timing/sleep APIs. | Startup and patching logic is directly coupled to Windows process APIs. It needs platform separation and replacement implementations, not just compiler flag changes. |
 | Build graph | `code/components/gta-core-five/component.json` depends on `rage:input:five`, `rage:device:five`, `rage:graphics:five`, `rage:scripting:five`, and MinHook. | The core GTA component pulls in the desktop-specific subsystems together; an iOS port must replace or isolate these dependencies at the component boundary. |
 
+## Target-host evidence update (2026-11-30)
+
+The public Five Star Port project description identifies its iOS game as a native ARM64/Metal port, not the original desktop GTA V executable running unchanged. Its FAQ states that the published source covered versions through v1.5.2 and that the v1.6.0 native engine source was not published. The creator's public 2026-11-27 notice states that the project app/download/service was shut down following a rights-holder cease-and-desist request.
+
+References:
+- https://github.com/kevinerikjs/gta5-ios-port
+- https://fivestarport.site/faq/
+- https://zorcha.com/l/fa7be1f9
+
+This is a major host-boundary warning: the current FiveM code expects desktop GTA V internals, while the described iOS target is a separate ARM64/Metal engine. No public FiveM plugin ABI, GTA native-call bridge, D3D-to-Metal bridge, or supported input extension API has been identified. Do not attempt to treat the port as a normal GTA V process or claim that POSIX loading is enough.
+
+This does not establish that a private integration is impossible, but the current repository evidence is insufficient to design or implement a safe, supported GTA host adapter. The Phase 0 gate remains BLOCKED.
+
 ## What can be reused vs. what needs replacement
 
 ### Potentially reusable after verification

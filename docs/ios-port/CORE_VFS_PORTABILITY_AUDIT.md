@@ -82,6 +82,14 @@ The follow-up inventory is committed in `VFS_CONCRETE_DEVICE_INVENTORY.md`. It i
 
 The inventory also found a likely inverted return expression in POSIX `LocalDevice::RenameFile` (`rename(...) != 0`), incomplete directory entry lengths, and unsupported bulk writes. These are static source findings, not runtime-confirmed defects. A dedicated Apple adapter should be designed and tested rather than copying this implementation wholesale.
 
+## 5A. Client/server VFS ownership clarification
+
+The concrete inventory now confirms that the POSIX `LocalDevice` belongs to `vfs-impl-server` and is installed as the fallback of `ManagerServer` only under `IS_FXSERVER`. It is not the GTA V client VFS backend.
+
+The inspected GTA V client mount path is in `rage-device-five/src/CitizenMount.Shared.cpp`: it hooks RAGE initial mounts, constructs game-relative paths, uses RAGE `fiDeviceRelative` and packfiles, and mounts selected devices into VFS. It also relies on Windows shell/profile APIs and game-specific RAGE integration. See `VFS_CONCRETE_DEVICE_INVENTORY.md`.
+
+Therefore an Apple sandbox Device by itself would only solve isolated storage. The actual client VFS mount/lifecycle bridge remains blocked on a supported GTA host interface.
+
 ## 6. Proposed VFS port plan
 
 | ID | Work | Acceptance |

@@ -23,7 +23,7 @@ These tasks may proceed only as standalone engineering work while the host gate 
 | ID | Task | Initial scope | Acceptance |
 |---|---|---|---|
 | CORE-001 | Map resource-core dependency closure | Trace `citizen:resources:core`, `vfs:core`, `net:base`, `net:packet`, EASTL, MessagePack, cpp-url, pplx, TBB and Boost dependencies | Initial dependency table and resolver semantics committed in `CORE_RESOURCE_DEPENDENCY_AUDIT.md` and `BUILD_DEPENDENCY_RESOLUTION_AUDIT.md`; full generated graph remains open |
-| CORE-002 | Identify pure resource lifecycle code | Separate metadata, dependency ordering, start/stop state and event dispatch from game-native calls | Source map plus unit-testable seams; no behavior change |
+| CORE-002 | Identify pure resource lifecycle code | Separate metadata, dependency ordering, start/stop state and event dispatch from game-native calls | Source map and proposed test seams committed in `CORE_RESOURCE_SOURCE_ISOLATION.md`; no production refactor or tests yet |
 | CORE-003 | Audit VFS contract | Trace virtual paths, mounts, cache, atomic writes and sandbox assumptions | Contract and concrete Device inventory committed in `CORE_VFS_PORTABILITY_AUDIT.md` and `VFS_CONCRETE_DEVICE_INVENTORY.md`; Apple sandbox Device and tests remain open |
 | CORE-004 | Audit resource-client boundary | Trace HTTP, WebSocket, LevelDB and scripting dependencies from `citizen-resources-client/component.json` | Initial source audit committed in `CORE_RESOURCE_CLIENT_AUDIT.md`; active device path and full HTTP call graph remain open |
 | CORE-005 | Define host-independent tests | Resource start/stop, dependency failure/cycles, event delivery, path traversal rejection and storage errors | Test-harness gaps and acceptance matrix documented in `CORE_RESOURCE_TEST_HARNESS_AUDIT.md`; dedicated target and execution remain open |
@@ -78,7 +78,7 @@ Do not mark a dependency ported because headers exist or a non-Windows Premake b
 
 1. The source audit identifies desktop GTA V hooks, Win32/D3D11/Raw Input dependencies and x64 pattern scanning in the existing game integration.
 2. Current Mono/V8/CEF/curl/libuv/LevelDB build rules do not establish a complete iOS target stack.
-3. No supported GTA V iOS host extension API, render/input contract or ABI has been verified in the repository evidence.
+3. Public target-project material describes Five Star Port as a separate ARM64/Metal engine; no supported FiveM host extension API, render/input contract or ABI has been verified. Phase 0 remains BLOCKED.
 4. No iOS build, device launch, game connection or native invocation has been verified.
 
 

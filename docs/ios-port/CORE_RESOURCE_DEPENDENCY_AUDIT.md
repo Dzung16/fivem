@@ -31,7 +31,7 @@ Its `component.lua` additionally calls `add_dependencies {'vendor:eastl', 'net:b
 
 ```text
 citizen:resources:core
-├── fx[2]                         [framework dependency; not expanded here]
+├── fx[2]                         [bracketed optional token; skipped if no matching component]
 ├── net:base
 │   └── fx[2]
 │       └── Windows-only link: ws2_32
@@ -62,7 +62,7 @@ citizen:resources:core
 
 Notes:
 - The diagram records dependencies declared by the inspected files, not every possible transitive dependency introduced by the global build system.
-- `fx[2]` is a framework-level dependency token. This pass has not resolved its complete component closure.
+- The build resolver in `code/tools/build/components.lua` ignores an unmatched dependency token containing `[` rather than expanding it or failing. In the checked-in configuration inspected here, `fx[2]` is therefore not a concrete dependency edge and must not be counted as an audited framework closure.
 - `vfs:core/component.lua` links `botan` and adds Botan include paths, but its JSON manifest does not declare `vendor:botan` directly. The actual Botan target/link relationship must be reconciled against the global Premake/build graph in a later pass.
 - Minizip's `include()` rule adds either `vendor:zlib` or `vendor:zlib-crt`, depending on its argument. The ordinary VFS manifest also directly lists `vendor:zlib`.
 
@@ -92,7 +92,7 @@ Notes:
 2. **Botan target:** define a real Apple/arm64 build configuration and correct CPU feature selection, or replace the dependency behind a crypto abstraction. Resolve the missing manifest edge from VFS to Botan.
 3. **PPLX threading:** verify the supported Apple threading implementation. Add a dedicated Apple source/backend only if required by the actual PPLX version and target.
 4. **Minizip OS I/O:** verify which OS/stream functions VFS calls. Add an Apple backend or use a supported generic file I/O implementation if the common sources do not cover those calls.
-5. **Framework closure:** expand `fx[2]` and its transitive platform dependencies before claiming the resource-core closure is complete.
+5. **Optional-token semantics:** do not count unmatched `fx[2]` as a resolved dependency. Audit the actual matched components and all additional dependencies injected by component.lua.
 6. **Reproducible build proof:** build each candidate library for the exact iOS device ABI and SDK; a generic macOS/Linux build is not sufficient.
 
 ### Candidates to test early
@@ -116,7 +116,7 @@ These are candidates based on the inspected source/build rules, not confirmed iO
 ## 6. Verification labels
 
 - **Source-audited:** yes, for the files named in this report.
-- **Dependency closure complete:** no; `fx[2]` and global build-system edges remain unresolved.
+- **Dependency closure complete:** no; global build-system edges and implicit component.lua edges remain to be reconciled.
 - **Compiled for iOS:** no.
 - **Tested on iOS device:** no.
 - **Verified inside GTA V:** no.

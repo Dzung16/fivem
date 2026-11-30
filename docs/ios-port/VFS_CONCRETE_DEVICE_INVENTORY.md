@@ -1,0 +1,73 @@
+# VFS-001 — Concrete Device Inventory and POSIX Backend Assessment
+
+Branch: `dyza16-ios`  
+Status: source-audited from the listed implementations and manifests; no device tests or iOS build.
+
+## Inventory
+
+The recursive source tree contains these relevant concrete Device implementations:
+
+| Implementation | Component | Purpose / observed coupling | iOS assessment |
+|---|---|---|---|
+| `LocalDevice` POSIX | `vfs-impl-server/src/PlatformDevice.Posix.cpp` | File-descriptor backed local filesystem using `open/read/write/pread/lseek/close/stat/fstat/opendir/readdir/rename/unlink/mkdir/rmdir/fsync/ftruncate`. | POSIX API overlap makes it a candidate reference, but it belongs to the server VFS implementation, is not proven linked into the GTA client, and has no app-container sandbox root. |
+| `LocalDevice` Win32 | `vfs-impl-server/src/PlatformDevice.Win32.cpp` | Win32 HANDLE, CreateFile, ReadFile/WriteFile, FindFirstFile, FILETIME, reparse-point and file-ID handling. | Windows-only; do not include in iOS target. |
+| `MemoryDevice` | `vfs-impl-server/src/MemoryDevice.cpp` | Read-only memory-backed handles parsed from a pointer/length URI; no directory enumeration or write support. | Useful for isolated read tests only; not persistent resource storage. |
+| `StreamDevice` / `BulkStreamDevice` | `vfs-core/include/VFSStreamDevice.h` | Generic adapter exposing stream objects as Device handles; bulk variant forwards bulk stream methods. | Potentially reusable generic adapter; concrete stream implementations and concurrency semantics still need target validation. |
+| `ResourceCacheDevice` | `citizen-resources-client` | Legacy resource downloader/cache VFS device; Win32 events and game init dependencies. | Direct iOS blockers identified in CORE_RESOURCE_CLIENT_AUDIT. |
+| `ResourceCacheDeviceV2` | `citizen-resources-client` | Blocking/nonblocking cache mounts backed by async fetch and VFS streams; Microsoft Concurrency Runtime and game token access. | Direct iOS blockers identified in CORE_RESOURCE_CLIENT_AUDIT. |
+| `ModVFSDevice` | `citizen-mod-loader-five` | Wraps a parent VFS Device and integrates RAGE packfiles, streaming, mod package state, game UI/console and GTA metadata. | GTA-specific; not a general-purpose sandbox filesystem. |
+| `ResourceSurrogateDevice` | `gta-streaming-five` | Wraps RAGE `fiCustomDevice` and GTA streaming surrogate archive behavior. | GTA/RAGE-specific and uses Windows file APIs in the inspected implementation. |
+
+The three RAGE device component families (`rage-device-five`, `rage-device-ny`, `rage-device-rdr3`) provide game-specific `fiDevice` wrappers. They are not substitutes for the platform-neutral VFS local filesystem Device.
+
+## POSIX LocalDevice findings
+
+The POSIX backend is the closest existing implementation to an Apple filesystem adapter, but it is not ready to reuse as-is.
+
+1. **Wrong component boundary:** the source is under `vfs-impl-server`. Its manifest depends on `fx[2]` and `vfs:core`; the inspected GTA client component manifests do not establish that this server component is part of the client runtime.
+2. **No sandbox root:** methods accept raw path strings and pass them directly to POSIX filesystem calls. There is no canonical app-container root, traversal rejection, or symlink containment policy in this implementation.
+3. **No-follow policy absent:** ordinary `open` calls do not set `O_NOFOLLOW`; path resolution is not anchored to a pre-opened root directory. A simple port into an iOS app would not prove that symlinks or path traversal remain inside the app container.
+4. **Rename return value appears inverted:** `LocalDevice::RenameFile` returns `rename(from, to) != 0`. POSIX `rename` returns zero on success, so this expression reports failure as true and success as false. This is a source-level observation; no runtime test was run. Do not copy this implementation into a new adapter without correcting and testing the contract.
+5. **Directory metadata is incomplete:** `FindFirst`/`FindNext` set `findData->length = 0` with a TODO to implement; `is_directory` uses `stat` for unknown/link dirent types.
+6. **Hard-link extension:** `VFS_MAKE_HARDLINK` calls `realpath` on the source and `link` to the destination. It does not enforce that both paths stay within a designated app-owned root.
+7. **Bulk write unsupported:** `WriteBulk` asserts as not implemented and returns -1. Bulk read is supported through `pread`.
+
+## Recommended Apple adapter design
+
+Do not simply compile `PlatformDevice.Posix.cpp` into the iOS app. Build a separate Apple Device with an explicit root-directory capability and path policy.
+
+Required design properties:
+
+- Hold an opened directory descriptor for the allowed app-container root.
+- Resolve relative virtual paths under that root; reject absolute paths, `..` escapes, and invalid path components.
+- Use descriptor-relative operations (for example, `openat`-style APIs) and a deliberate symlink policy; string-prefix checks and one-time `realpath` checks are insufficient against path races.
+- Implement correct return semantics for rename, create, delete and metadata.
+- Implement file and directory handle lifetimes, enumeration and file sizes; do not return placeholder lengths.
+- Provide atomic cache writes using a temporary file plus a verified rename sequence where the storage contract requires it.
+- Implement flush/sync semantics and lock files using a concurrency-safe mechanism suitable for the app's process model.
+- Explicitly reject or document unsupported hard-link and bulk-write operations instead of inheriting silent stubs.
+
+## Tests required before using the adapter
+
+| ID | Test | Acceptance |
+|---|---|---|
+| VFS-TEST-001 | Root-relative read/write | Operations succeed only under the configured app-owned root |
+| VFS-TEST-002 | Traversal rejection | `..`, absolute paths and encoded/normalized traversal cannot escape root |
+| VFS-TEST-003 | Symlink escape | Symlinks targeting outside root are rejected for reads and writes |
+| VFS-TEST-004 | Rename contract | Success returns true; failure returns false; source/destination semantics verified |
+| VFS-TEST-005 | Enumeration | Correct names, directory flags and file lengths; clean end-of-enumeration |
+| VFS-TEST-006 | Atomic replacement | Interrupted writes do not expose partially committed cache entries |
+| VFS-TEST-007 | Concurrent cache access | Lock contention and simultaneous reads/writes preserve index consistency |
+| VFS-TEST-008 | Bulk I/O | Read offsets and unsupported writes return documented results |
+| VFS-TEST-009 | Handle lifecycle | Failed opens, close, enumeration cancellation and app background/termination do not leak handles |
+
+## Current decision
+
+- Existing POSIX implementation is a useful reference: yes.
+- Existing POSIX implementation is already iOS sandbox-safe: no.
+- Existing POSIX implementation is confirmed in GTA client target: no.
+- A new Apple sandbox Device has been implemented: no.
+- Rename and traversal tests have been run: no.
+- iOS build/device verification: no.
+
+No production source was changed by this inventory.

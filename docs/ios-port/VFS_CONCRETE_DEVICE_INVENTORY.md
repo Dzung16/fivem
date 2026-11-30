@@ -58,6 +58,19 @@ Required design properties:
 - Implement flush/sync semantics and lock files using a concurrency-safe mechanism suitable for the app's process model.
 - Explicitly reject or document unsupported hard-link and bulk-write operations instead of inheriting silent stubs.
 
+## First implementation slice: lexical sandbox path policy
+
+A small, host-independent helper is now implemented at `code/components/vfs-core/include/SandboxPathPolicy.h`. It accepts a path already made relative to a VFS mount and:
+
+- normalizes slash and backslash separators to `/`;
+- collapses repeated/trailing separators;
+- rejects absolute paths, Windows drive prefixes, dot/dot-dot components, colon-containing components, NUL and control characters;
+- clears the output on rejection.
+
+A standalone CMake test target lives in `code/tests/ios-portability/`, with a GitHub Actions workflow for Linux and macOS host compilers. The exact helper/test source was compiled locally with Clang 17 and CMake; all 14 cases passed.
+
+**Limit:** this is lexical path validation only. It is not yet called by a production VFS Device and does not prevent symlink escapes or time-of-check/time-of-use races. The Apple Device still needs descriptor-relative operations and a no-follow policy. The GitHub Actions workflow has been added but its hosted run is not yet confirmed.
+
 ## Tests required before using the adapter
 
 | ID | Test | Acceptance |

@@ -70,7 +70,7 @@ Notes:
 
 | Dependency | Checked-in build behavior | iOS assessment |
 |---|---|---|
-| `net:base` | `ws2_32` is linked only under `system:windows`. | The visible Windows socket link is properly guarded. This does not prove the implementation has an Apple socket backend; inspect its source and the `fx[2]` closure. |
+| `net:base` | `ws2_32` is linked only under Windows; generic POSIX source handles socket addresses, but `NetAddress.Posix.cpp` leaves SRV lookup as a stub. | Candidate POSIX socket code, but Apple compile and `_cfx._udp` SRV resolution remain unverified; see `NET_BASE_PORTABILITY_AUDIT.md`. |
 | `net:packet` | Link-time optimization is enabled only for Windows. | No obvious iOS-specific setting in this component rule. Source/API portability remains unverified. |
 | `cpp-url` | Compiles C++ sources; non-Windows branch injects `-include algorithm`. | The non-Windows branch is not an iOS target definition. Validate compiler compatibility and dependencies such as range-v3 on the selected Apple SDK. |
 | `msgpack-c` | Generates two headers from CMake templates and compiles C/C++ sources. | Likely a candidate for a normal target build, but generated-header writes and endian assumptions need validation in a reproducible iOS build. |

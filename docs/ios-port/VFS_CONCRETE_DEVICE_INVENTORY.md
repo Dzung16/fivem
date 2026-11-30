@@ -69,6 +69,13 @@ A small, host-independent helper is now implemented at `code/components/vfs-core
 
 A standalone CMake test target lives in `code/tests/ios-portability/`, with a GitHub Actions workflow for Linux and macOS host compilers. The exact helper/test source was compiled locally with Clang 17 and CMake; all 14 cases passed.
 
+The first implementation slice has now been extended with `SandboxDirectory.h`:
+
+- `OpenFileBeneath` walks parent directories using directory file descriptors, `openat`, `O_DIRECTORY`, and `O_NOFOLLOW`, then opens the leaf with `O_NOFOLLOW`.
+- `CreateDirectoriesBeneath` creates each path component relative to the opened root and reopens each component as a no-follow directory.
+- Tests cover normal create/read/write, parent traversal, intermediate directory symlinks, final file symlinks, and symlinked directory creation.
+- The CMake host suite now has two targets. Both passed locally on Linux with Clang 17: 2/2 CTest targets passed.
+
 **Limit:** this is lexical path validation only. It is not yet called by a production VFS Device and does not prevent symlink escapes or time-of-check/time-of-use races. The Apple Device still needs descriptor-relative operations and a no-follow policy. The GitHub Actions workflow has been added but its hosted run is not yet confirmed.
 
 ## Tests required before using the adapter

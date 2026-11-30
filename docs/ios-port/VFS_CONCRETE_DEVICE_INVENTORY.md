@@ -92,7 +92,7 @@ The adapter accepts an already-open app-owned root directory descriptor, duplica
 
 It is intentionally not auto-mounted and does not discover the app container path. A future host bootstrap must obtain a trusted app-container directory descriptor and mount the Device under a chosen VFS prefix. It also does not implement hard-link extension support; that operation returns unsupported.
 
-The standalone CMake suite now compiles the POSIX adapter against the VFS Device interface with a minimal test-only framework shim. The adapter test exercises mount-prefix translation, create/read/write/flush, metadata, file IDs, rename, enumeration, traversal rejection, symlink rejection, removal and directory cleanup. Local Linux/Clang 17 CMake run: 3/3 CTest targets passed. This remains a host test, not an iOS SDK build or GTA client mount test.
+The standalone CMake suite now compiles the POSIX adapter against the VFS Device interface with a minimal test-only framework shim. The adapter test exercises mount-prefix translation, create/read/write/flush, metadata, file IDs, rename, enumeration, traversal rejection, symlink rejection, removal and directory cleanup. Local Linux/Clang 17 CMake run: 3/3 CTest targets passed in both Release and AddressSanitizer/UndefinedBehaviorSanitizer Debug builds. This remains a host test, not an iOS SDK build or GTA client mount test.
 
 ## Tests required before using the adapter
 

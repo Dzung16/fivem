@@ -77,6 +77,17 @@ Do not refactor production code solely to satisfy tests until the existing const
 4. Add an Apple/arm64 test target only after the relevant dependency closure is resolved; run it on simulator only if the dependency/ABI policy supports simulator, and separately on a real device.
 5. Report host tests, iOS simulator tests, iOS device tests, and GTA V integration tests as separate evidence classes.
 
+## First standalone portability test target
+
+A separate CMake target now exists at `code/tests/ios-portability`. It deliberately does not claim to test Resource Core; it tests the first reusable storage-security primitives in isolation:
+
+- lexical VFS-relative path normalization;
+- descriptor-relative open/create and directory creation;
+- no-follow handling for intermediate and final symlinks;
+- metadata, rename, remove and directory enumeration.
+
+The two CTest targets passed locally on Linux with Clang 17. A GitHub Actions workflow was added for Linux and macOS host compilers. These are host tests only; no Apple SDK or iOS device test has been run.
+
 ## Current acceptance status
 
 - Catch2 infrastructure exists: yes.

@@ -59,6 +59,10 @@ Do not mark a dependency ported because headers exist or a non-Windows Premake b
 - V8 12.4 vendor rules do not define an Apple arm64 library build; non-Windows link names alone are insufficient.
 - Details and acceptance tests: `SCRIPT_RUNTIME_PORTABILITY_AUDIT.md`.
 
+## UI runtime audit notes
+
+- NUI Core currently links desktop CEF artifacts and uses MSVC delay-load directives; an iOS webview host and message bridge are not implemented. See `NUI_CEF_PORTABILITY_AUDIT.md`.
+
 ## Current blockers
 
 1. The source audit identifies desktop GTA V hooks, Win32/D3D11/Raw Input dependencies and x64 pattern scanning in the existing game integration.

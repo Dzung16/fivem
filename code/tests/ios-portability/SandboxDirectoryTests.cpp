@@ -32,6 +32,12 @@ int main()
     const std::filesystem::path outside = base / "outside";
     std::filesystem::create_directory(root);
     std::filesystem::create_directory(outside);
+    const auto fifoPath = root / "named-pipe";
+    if (mkfifo(fifoPath.c_str(), 0600) != 0)
+    {
+        std::filesystem::remove_all(base);
+        return 1;
+    }
 
     const int rootFd = open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (!Check(rootFd >= 0, "open sandbox root"))
@@ -63,6 +69,9 @@ int main()
     }
 
     success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "../outside/secret", O_RDONLY) < 0, "reject parent traversal");
+    success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "named-pipe", O_RDONLY) < 0, "reject FIFO without blocking");
+    struct stat fifoStat{};
+    success &= Check(!vfs::sandbox::GetStatBeneath(rootFd, "named-pipe", fifoStat), "reject special file metadata");
     success &= Check(!vfs::sandbox::CreateDirectoriesBeneath(rootFd, "../../outside/new"), "reject traversal while creating directories");
 
     struct stat fileStat{};

@@ -24,9 +24,9 @@ These tasks may proceed only as standalone engineering work while the host gate 
 |---|---|---|---|
 | CORE-001 | Map resource-core dependency closure | Trace `citizen:resources:core`, `vfs:core`, `net:base`, `net:packet`, EASTL, MessagePack, cpp-url, pplx, TBB and Boost dependencies | Initial dependency table and resolver semantics committed in `CORE_RESOURCE_DEPENDENCY_AUDIT.md` and `BUILD_DEPENDENCY_RESOLUTION_AUDIT.md`; full generated graph remains open |
 | CORE-002 | Identify pure resource lifecycle code | Separate metadata, dependency ordering, start/stop state and event dispatch from game-native calls | Source map and proposed test seams committed in `CORE_RESOURCE_SOURCE_ISOLATION.md`; no production refactor or tests yet |
-| CORE-003 | Audit VFS contract | Trace virtual paths, mounts, cache, atomic writes and sandbox assumptions | VFS contract audited; lexical path policy and descriptor-relative POSIX sandbox helpers implemented with host tests; integration as a production VFS Device and iOS validation remain open |
+| CORE-003 | Audit VFS contract | Trace virtual paths, mounts, cache, atomic writes and sandbox assumptions | POSIX `SandboxVfsDevice` implemented with descriptor-relative helpers and host tests; mounting in the iOS client, app-container bootstrap and iOS validation remain open |
 | CORE-004 | Audit resource-client boundary | Trace HTTP, WebSocket, LevelDB and scripting dependencies from `citizen-resources-client/component.json` | Initial source audit committed in `CORE_RESOURCE_CLIENT_AUDIT.md`; active device path and full HTTP call graph remain open |
-| CORE-005 | Define host-independent tests | Resource start/stop, dependency failure/cycles, event delivery, path traversal rejection and storage errors | Test gaps documented; first lexical sandbox-path helper and 14-case CMake host test implemented and passed locally; full Resource Core/Device suite remains open |
+| CORE-005 | Define host-independent tests | Resource start/stop, dependency failure/cycles, event delivery, path traversal rejection and storage errors | Three standalone CMake host test targets now pass locally, including the POSIX VFS Device adapter; full Resource Core suite and hosted CI run remain open |
 
 ## Priority 2 — Target-ABI dependency proof
 

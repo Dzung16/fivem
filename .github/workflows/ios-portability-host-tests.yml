@@ -1,0 +1,36 @@
+name: iOS Portability Host Tests
+
+on:
+  push:
+    branches: [dyza16-ios]
+    paths:
+      - "code/components/vfs-core/include/SandboxPathPolicy.h"
+      - "code/tests/ios-portability/**"
+      - ".github/workflows/ios-portability-host-tests.yml"
+  pull_request:
+    branches: [dyza16-ios]
+    paths:
+      - "code/components/vfs-core/include/SandboxPathPolicy.h"
+      - "code/tests/ios-portability/**"
+      - ".github/workflows/ios-portability-host-tests.yml"
+
+jobs:
+  sandbox-path-policy:
+    name: Sandbox path policy (host compiler, not iOS build)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S code/tests/ios-portability -B build/ios-portability -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build/ios-portability --config Release
+
+      - name: Test
+        run: ctest --test-dir build/ios-portability --output-on-failure

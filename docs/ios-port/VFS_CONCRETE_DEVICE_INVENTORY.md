@@ -80,6 +80,20 @@ The first implementation slice has now been extended with `SandboxDirectory.h`:
 
 **Limit:** this is lexical path validation only. It is not yet called by a production VFS Device and does not prevent symlink escapes or time-of-check/time-of-use races. The Apple Device still needs descriptor-relative operations and a no-follow policy. The GitHub Actions workflow has been added but its hosted run is not yet confirmed.
 
+## Production VFS adapter implementation slice
+
+A POSIX VFS Device implementation has now been added to the VFS Core component:
+
+- Header: `code/components/vfs-core/include/SandboxVfsDevice.h`
+- Implementation: `code/components/vfs-core/src/SandboxVfsDevice.Posix.cpp`
+- Backing operations: `SandboxDirectory.h` and `SandboxPathPolicy.h`
+
+The adapter accepts an already-open app-owned root directory descriptor, duplicates it with close-on-exec, validates it is a directory, and strips the mount prefix supplied by `Device::SetPathPrefix`. It implements VFS open/create/read/write/bulk I/O/seek/close, stat/length/time/attributes, directory enumeration, rename/remove/create-directory, flush/truncate, and file-ID extension handling using the descriptor-relative helpers.
+
+It is intentionally not auto-mounted and does not discover the app container path. A future host bootstrap must obtain a trusted app-container directory descriptor and mount the Device under a chosen VFS prefix. It also does not implement hard-link extension support; that operation returns unsupported.
+
+The standalone CMake suite now compiles the POSIX adapter against the VFS Device interface with a minimal test-only framework shim. The adapter test exercises mount-prefix translation, create/read/write/flush, metadata, file IDs, rename, enumeration, traversal rejection, symlink rejection, removal and directory cleanup. Local Linux/Clang 17 CMake run: 3/3 CTest targets passed. This remains a host test, not an iOS SDK build or GTA client mount test.
+
 ## Tests required before using the adapter
 
 | ID | Test | Acceptance |

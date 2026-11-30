@@ -117,4 +117,145 @@ inline bool CreateDirectoriesBeneath(int rootFd, std::string_view relativePath, 
     close(currentFd);
     return true;
 }
+inline int OpenDirectoryBeneath(int rootFd, std::string_view relativePath)
+{
+    std::string normalized;
+    if (!NormalizeSandboxRelativePath(relativePath, normalized))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (normalized.empty())
+    {
+        return dup(rootFd);
+    }
+
+    return OpenFileBeneath(rootFd, normalized, O_RDONLY | O_DIRECTORY);
+}
+
+inline bool OpenParentBeneath(int rootFd, std::string_view relativePath, int& parentFd, std::string& leaf)
+{
+    std::string normalized;
+    if (!NormalizeSandboxRelativePath(relativePath, normalized) || normalized.empty())
+    {
+        errno = EINVAL;
+        return false;
+    }
+
+    const size_t separator = normalized.find_last_of('/');
+    const std::string parent = (separator == std::string::npos) ? std::string() : normalized.substr(0, separator);
+    leaf = (separator == std::string::npos) ? normalized : normalized.substr(separator + 1);
+    parentFd = OpenDirectoryBeneath(rootFd, parent);
+    return parentFd >= 0;
+}
+
+inline bool RemoveFileBeneath(int rootFd, std::string_view relativePath)
+{
+    int parentFd = -1;
+    std::string leaf;
+    if (!OpenParentBeneath(rootFd, relativePath, parentFd, leaf))
+    {
+        return false;
+    }
+
+    const bool success = unlinkat(parentFd, leaf.c_str(), 0) == 0;
+    const int operationError = errno;
+    close(parentFd);
+    if (!success)
+    {
+        errno = operationError;
+    }
+    return success;
+}
+
+inline bool RemoveDirectoryBeneath(int rootFd, std::string_view relativePath)
+{
+    int parentFd = -1;
+    std::string leaf;
+    if (!OpenParentBeneath(rootFd, relativePath, parentFd, leaf))
+    {
+        return false;
+    }
+
+    const bool success = unlinkat(parentFd, leaf.c_str(), AT_REMOVEDIR) == 0;
+    const int operationError = errno;
+    close(parentFd);
+    if (!success)
+    {
+        errno = operationError;
+    }
+    return success;
+}
+
+inline bool RenameFileBeneath(int rootFd, std::string_view fromPath, std::string_view toPath)
+{
+    int fromParentFd = -1;
+    int toParentFd = -1;
+    std::string fromLeaf;
+    std::string toLeaf;
+
+    if (!OpenParentBeneath(rootFd, fromPath, fromParentFd, fromLeaf))
+    {
+        return false;
+    }
+
+    if (!OpenParentBeneath(rootFd, toPath, toParentFd, toLeaf))
+    {
+        const int operationError = errno;
+        close(fromParentFd);
+        errno = operationError;
+        return false;
+    }
+
+    const bool success = renameat(fromParentFd, fromLeaf.c_str(), toParentFd, toLeaf.c_str()) == 0;
+    const int operationError = errno;
+    close(fromParentFd);
+    close(toParentFd);
+    if (!success)
+    {
+        errno = operationError;
+    }
+    return success;
+}
+
+inline bool GetStatBeneath(int rootFd, std::string_view relativePath, struct stat& statBuffer)
+{
+    std::string normalized;
+    if (!NormalizeSandboxRelativePath(relativePath, normalized))
+    {
+        errno = EINVAL;
+        return false;
+    }
+
+    if (normalized.empty())
+    {
+        return fstat(rootFd, &statBuffer) == 0;
+    }
+
+    int parentFd = -1;
+    std::string leaf;
+    if (!OpenParentBeneath(rootFd, normalized, parentFd, leaf))
+    {
+        return false;
+    }
+
+    if (fstatat(parentFd, leaf.c_str(), &statBuffer, AT_SYMLINK_NOFOLLOW) != 0)
+    {
+        const int operationError = errno;
+        close(parentFd);
+        errno = operationError;
+        return false;
+    }
+
+    const bool isSymlink = S_ISLNK(statBuffer.st_mode);
+    close(parentFd);
+    if (isSymlink)
+    {
+        errno = ELOOP;
+        return false;
+    }
+    return true;
+}
+
 }

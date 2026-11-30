@@ -22,7 +22,7 @@ These tasks may proceed only as standalone engineering work while the host gate 
 
 | ID | Task | Initial scope | Acceptance |
 |---|---|---|---|
-| CORE-001 | Map resource-core dependency closure | Trace `citizen:resources:core`, `vfs:core`, `net:base`, `net:packet`, EASTL, MessagePack, cpp-url, pplx, TBB and Boost dependencies | Dependency table with source paths and platform-specific edges |
+| CORE-001 | Map resource-core dependency closure | Trace `citizen:resources:core`, `vfs:core`, `net:base`, `net:packet`, EASTL, MessagePack, cpp-url, pplx, TBB and Boost dependencies | Initial dependency table and resolver semantics committed in `CORE_RESOURCE_DEPENDENCY_AUDIT.md` and `BUILD_DEPENDENCY_RESOLUTION_AUDIT.md`; full generated graph remains open |
 | CORE-002 | Identify pure resource lifecycle code | Separate metadata, dependency ordering, start/stop state and event dispatch from game-native calls | Source map plus unit-testable seams; no behavior change |
 | CORE-003 | Audit VFS contract | Trace virtual paths, mounts, cache, atomic writes and sandbox assumptions | Contract and concrete Device inventory committed in `CORE_VFS_PORTABILITY_AUDIT.md` and `VFS_CONCRETE_DEVICE_INVENTORY.md`; Apple sandbox Device and tests remain open |
 | CORE-004 | Audit resource-client boundary | Trace HTTP, WebSocket, LevelDB and scripting dependencies from `citizen-resources-client/component.json` | Initial source audit committed in `CORE_RESOURCE_CLIENT_AUDIT.md`; active device path and full HTTP call graph remain open |

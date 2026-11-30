@@ -12,6 +12,23 @@ The repository audits show that the current FiveM GTA V client expects a desktop
 
 A launcher, UI mock-up, or successful compile of isolated portable code would not prove that FiveM can run inside or alongside the iOS game.
 
+## 1A. Public target-project evidence checked 2026-11-30
+
+The project notes identify Five Star Port as the intended GTA V iOS environment. A public-source check materially narrows the host feasibility question:
+
+- The indexed project README describes the port as a native iPhone build using ARM64 and a Metal renderer. It states that the repository does not contain game files or game code.
+- The project's FAQ says source availability covered versions up to v1.5.2, while the v1.6.0 native engine was not published.
+- A public notice attributed to the creator and dated 2026-11-27 says the app, website, downloads and online service were shut down after a cease-and-desist request from Take-Two, and that the creator would not endorse continuations or rebrands.
+
+Sources checked:
+- Project README (indexed public result): https://github.com/kevinerikjs/gta5-ios-port
+- Project FAQ: https://fivestarport.site/faq/
+- Creator's discontinuation notice: https://zorcha.com/l/fa7be1f9
+
+**Porting consequence:** the target is not shown to be a conventional desktop GTA V process with a documented plugin ABI. The public description instead indicates a separately built ARM64/Metal game engine, and the native engine source is not available in the indexed public source set. No supported FiveM extension, native-invocation, renderer, or input API has been identified. This strengthens the existing BLOCKED conclusion; it does not prove that no private or independently documented integration exists.
+
+**Distribution consequence:** do not assume the previous Five Star Port release channel or creator support remains available. Any continuation, redistribution, or integration must be separately reviewed against applicable rights and permissions. This report is a technical feasibility record, not legal advice.
+
 ## 2. Evidence required
 
 Fill only what is known. Unknown values should remain unknown; do not infer them from a launcher version.

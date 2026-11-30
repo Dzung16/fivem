@@ -74,7 +74,8 @@ The first implementation slice has now been extended with `SandboxDirectory.h`:
 - `OpenFileBeneath` walks parent directories using directory file descriptors, `openat`, `O_DIRECTORY`, and `O_NOFOLLOW`, then opens the leaf with `O_NOFOLLOW`.
 - `CreateDirectoriesBeneath` creates each path component relative to the opened root and reopens each component as a no-follow directory.
 - `GetStatBeneath` reads metadata without following a final symlink; `RenameFileBeneath`, `RemoveFileBeneath`, and `RemoveDirectoryBeneath` operate through opened parent-directory descriptors.
-- Tests cover create/read/write, metadata, rename, remove, traversal rejection, intermediate directory symlinks, final file symlinks, and symlinked directory creation.
+- `OpenDirectoryIteratorBeneath` enumerates a directory through an opened descriptor, reports file metadata, and skips symlink entries.
+- Tests cover create/read/write, metadata, rename, remove, enumeration, traversal rejection, intermediate directory symlinks, final file symlinks, and symlinked directory creation.
 - The CMake host suite has two targets. Both passed locally on Linux with Clang 17: 2/2 CTest targets passed after the latest helper changes.
 
 **Limit:** this is lexical path validation only. It is not yet called by a production VFS Device and does not prevent symlink escapes or time-of-check/time-of-use races. The Apple Device still needs descriptor-relative operations and a no-follow policy. The GitHub Actions workflow has been added but its hosted run is not yet confirmed.

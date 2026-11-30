@@ -20,6 +20,17 @@ The recursive source tree contains these relevant concrete Device implementation
 
 The three RAGE device component families (`rage-device-five`, `rage-device-ny`, `rage-device-rdr3`) provide game-specific `fiDevice` wrappers. They are not substitutes for the platform-neutral VFS local filesystem Device.
 
+## Client versus server VFS ownership
+
+A follow-up read of `vfs-impl-server/src/Manager.cpp` and `rage-device-five/src/CitizenMount.Shared.cpp` clarifies an important boundary:
+
+- `ManagerServer` constructs `LocalDevice` as its fallback device. Its `vfs::Manager` instance is registered under `#ifdef IS_FXSERVER`, so this is the server-side VFS manager, not proof of a client-side iOS filesystem backend.
+- The GTA V client instead relies on `rage-device-five` integration. `CitizenMount.Shared.cpp` subscribes to RAGE `fiDevice::OnInitialMount`, builds game-relative mount points, uses `rage::fiDeviceRelative` and RAGE packfiles, and calls VFS `Mount` to attach selected devices.
+- That client mount path includes Windows-specific shell/profile APIs (`ShlObj.h`, `SHGetKnownFolderPath`, `CreateDirectoryW`) and game-specific RAGE mount hooks. It does not provide a standalone Apple sandbox Device.
+- `rage-device-five/src/fiDevice.cpp` resolves GTA device functions with version-specific byte-pattern hooks. This is part of the desktop game integration boundary, not a portable VFS manager.
+
+**Consequence:** implementing only a POSIX local Device would not complete the client VFS port. A standalone Apple VFS manager/device can support isolated storage tests, but connecting it to FiveM resource loading still requires a supported host-game mount/lifecycle API. That host API has not been identified.
+
 ## POSIX LocalDevice findings
 
 The POSIX backend is the closest existing implementation to an Apple filesystem adapter, but it is not ready to reuse as-is.

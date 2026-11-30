@@ -35,3 +35,15 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build/ios-portability --output-on-failure
+
+      - name: Configure sanitizer build (Linux)
+        if: runner.os == 'Linux'
+        run: cmake -S code/tests/ios-portability -B build/ios-portability-sanitized -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+
+      - name: Build sanitizer tests (Linux)
+        if: runner.os == 'Linux'
+        run: cmake --build build/ios-portability-sanitized --config Debug
+
+      - name: Run sanitizer tests (Linux)
+        if: runner.os == 'Linux'
+        run: ctest --test-dir build/ios-portability-sanitized --output-on-failure

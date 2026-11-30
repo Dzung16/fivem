@@ -71,6 +71,21 @@ int main()
     success &= Check(vfs::sandbox::RenameFileBeneath(rootFd, "mods/vehicles/test.txt", "mods/vehicles/renamed.txt"), "rename within root");
     success &= Check(vfs::sandbox::GetStatBeneath(rootFd, "mods/vehicles/renamed.txt", fileStat), "stat renamed file");
     success &= Check(!vfs::sandbox::RenameFileBeneath(rootFd, "mods/vehicles/renamed.txt", "../outside/escaped.txt"), "reject rename destination traversal");
+    auto directoryIterator = vfs::sandbox::OpenDirectoryIteratorBeneath(rootFd, "mods/vehicles");
+    success &= Check(directoryIterator != nullptr, "open directory iterator beneath root");
+    bool foundRenamedFile = false;
+    if (directoryIterator)
+    {
+        vfs::sandbox::DirectoryEntry entry;
+        while (directoryIterator->Next(entry))
+        {
+            if (entry.name == "renamed.txt" && !entry.isDirectory && entry.length == 11)
+            {
+                foundRenamedFile = true;
+            }
+        }
+    }
+    success &= Check(foundRenamedFile, "enumerate file metadata");
     success &= Check(vfs::sandbox::RemoveFileBeneath(rootFd, "mods/vehicles/renamed.txt"), "remove file beneath root");
     success &= Check(!vfs::sandbox::GetStatBeneath(rootFd, "mods/vehicles/renamed.txt", fileStat), "removed file no longer exists");
     success &= Check(vfs::sandbox::CreateDirectoriesBeneath(rootFd, "empty/sub"), "create directory for removal test");
@@ -90,6 +105,21 @@ int main()
 
     success &= Check(symlink(outside.c_str(), (root / "linked-dir").c_str()) == 0, "create directory symlink");
     success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "linked-dir/secret.txt", O_RDONLY) < 0, "reject intermediate symlink escape");
+    auto rootIterator = vfs::sandbox::OpenDirectoryIteratorBeneath(rootFd, "");
+    success &= Check(rootIterator != nullptr, "open root directory iterator");
+    bool listedSymlink = false;
+    if (rootIterator)
+    {
+        vfs::sandbox::DirectoryEntry entry;
+        while (rootIterator->Next(entry))
+        {
+            if (entry.name == "linked-dir")
+            {
+                listedSymlink = true;
+            }
+        }
+    }
+    success &= Check(!listedSymlink, "do not enumerate symlink entries");
     success &= Check(!vfs::sandbox::CreateDirectoriesBeneath(rootFd, "linked-dir/new"), "reject symlink during directory creation");
     success &= Check(symlink(outsideSecret.c_str(), (root / "linked-file").c_str()) == 0, "create file symlink");
     success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "linked-file", O_RDONLY) < 0, "reject final symlink");

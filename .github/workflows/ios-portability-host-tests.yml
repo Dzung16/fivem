@@ -5,6 +5,7 @@ on:
     branches: [dyza16-ios]
     paths:
       - "code/components/vfs-core/include/SandboxPathPolicy.h"
+      - "code/components/vfs-core/include/SandboxDirectory.h"
       - "code/tests/ios-portability/**"
       - ".github/workflows/ios-portability-host-tests.yml"
   pull_request:

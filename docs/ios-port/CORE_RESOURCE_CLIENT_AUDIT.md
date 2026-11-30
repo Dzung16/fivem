@@ -121,6 +121,12 @@ This confirms a useful split for future work: HTTP transfer and hash-verified ca
 | LevelDB locking | VFS file lock + Win32 error formatting | Requires platform abstraction and production lock test |
 | WebSocket downloader | implementation wrapped in `#if 0` | Disabled code; not evidence of active feature |
 
+## Active-path trace status
+
+The public interfaces and selected implementations are now mapped, but the exact production construction/registration chain for `ResourceCacheDevice` versus `ResourceCacheDeviceV2` is **not yet established**. The repository code-search index returned no usable matches for these symbols in the linked fork, so no conclusion is made about which implementation is active in a specific game/client configuration. This is a required follow-up, not a reason to assume V2 replaced the legacy path.
+
+The checked-in `code/tests/premake5.lua` and `code/tests/client/TestsMain.cpp` show a broad Catch2 client test executable, not a standalone Resource Client target. The non-server test project links Windows libraries and initializes GTA/RAGE scripting components. The resource-client test file inspected earlier is disabled under `#if 0`; therefore there is no demonstrated active test coverage for the iOS download/cache path.
+
 ## Recommended next steps
 
 1. Trace all construction and registration call sites for `ResourceCacheDevice`, `ResourceCacheDeviceV2`, `CachedResourceMounter`, and `GetVFSEnvironment`; identify which device path is actually active in the target client configuration.

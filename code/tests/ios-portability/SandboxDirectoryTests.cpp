@@ -1,0 +1,95 @@
+#include <SandboxDirectory.h>
+
+#include <filesystem>
+#include <iostream>
+#include <string>
+
+#include <fcntl.h>
+#include <unistd.h>
+
+static bool Check(bool condition, const char* message)
+{
+    if (!condition)
+    {
+        std::cerr << "FAILED: " << message << "\n";
+        return false;
+    }
+    return true;
+}
+
+int main()
+{
+    char tempTemplate[] = "/tmp/fivem-sandbox-test-XXXXXX";
+    char* tempDirectory = mkdtemp(tempTemplate);
+    if (!Check(tempDirectory != nullptr, "create temporary test directory"))
+    {
+        return 1;
+    }
+
+    const std::filesystem::path base(tempDirectory);
+    const std::filesystem::path root = base / "root";
+    const std::filesystem::path outside = base / "outside";
+    std::filesystem::create_directory(root);
+    std::filesystem::create_directory(outside);
+
+    const int rootFd = open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (!Check(rootFd >= 0, "open sandbox root"))
+    {
+        std::filesystem::remove_all(base);
+        return 1;
+    }
+
+    bool success = true;
+    success &= Check(vfs::sandbox::CreateDirectoriesBeneath(rootFd, "mods/vehicles"), "create nested directories");
+
+    const int outputFd = vfs::sandbox::OpenFileBeneath(rootFd, "mods/vehicles/test.txt", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    success &= Check(outputFd >= 0, "create file beneath root");
+    if (outputFd >= 0)
+    {
+        const char content[] = "sandbox-ok";
+        success &= Check(write(outputFd, content, sizeof(content)) == sizeof(content), "write file beneath root");
+        close(outputFd);
+    }
+
+    const int inputFd = vfs::sandbox::OpenFileBeneath(rootFd, "mods/vehicles/test.txt", O_RDONLY);
+    success &= Check(inputFd >= 0, "read file beneath root");
+    if (inputFd >= 0)
+    {
+        char content[16] = {};
+        const ssize_t count = read(inputFd, content, sizeof(content));
+        success &= Check(count > 0 && std::string(content) == "sandbox-ok", "read expected content");
+        close(inputFd);
+    }
+
+    success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "../outside/secret", O_RDONLY) < 0, "reject parent traversal");
+    success &= Check(!vfs::sandbox::CreateDirectoriesBeneath(rootFd, "../../outside/new"), "reject traversal while creating directories");
+
+    const std::filesystem::path outsideSecret = outside / "secret.txt";
+    {
+        const int fd = open(outsideSecret.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        success &= Check(fd >= 0, "create outside sentinel");
+        if (fd >= 0)
+        {
+            const char secret[] = "outside";
+            write(fd, secret, sizeof(secret));
+            close(fd);
+        }
+    }
+
+    success &= Check(symlink(outside.c_str(), (root / "linked-dir").c_str()) == 0, "create directory symlink");
+    success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "linked-dir/secret.txt", O_RDONLY) < 0, "reject intermediate symlink escape");
+    success &= Check(!vfs::sandbox::CreateDirectoriesBeneath(rootFd, "linked-dir/new"), "reject symlink during directory creation");
+    success &= Check(symlink(outsideSecret.c_str(), (root / "linked-file").c_str()) == 0, "create file symlink");
+    success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "linked-file", O_RDONLY) < 0, "reject final symlink");
+
+    close(rootFd);
+    std::filesystem::remove_all(base);
+
+    if (!success)
+    {
+        return 1;
+    }
+
+    std::cout << "SandboxDirectory tests passed\n";
+    return 0;
+}

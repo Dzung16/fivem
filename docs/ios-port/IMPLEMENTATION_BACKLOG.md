@@ -53,6 +53,12 @@ Do not mark a dependency ported because headers exist or a non-Windows Premake b
 | GAME-005 | Renderer adapter | FiveM UI composes with the game's supported render surface/lifecycle |
 | GAME-006 | Session/network integration | Test-server handshake and session lifecycle verified against the host game's supported model |
 
+## Network dependency audit notes
+
+- curl's non-Windows vendor rule links `/usr/lib/libcurl.so`; libuv downloads Linux `libuv.so`; OpenSSL's non-Windows vendor target is a dummy linked to system crypto. None is an iOS dependency build.
+- HttpClient currently disables TLS peer and hostname verification in its shared curl setup. This must be corrected and tested before a network-enabled port.
+- Details: `NETWORK_STACK_PORTABILITY_AUDIT.md` and `CORE_RESOURCE_CLIENT_AUDIT.md`.
+
 ## Runtime dependency audit notes
 
 - Mono's generic non-Windows build rule points to Linux `/usr/include` and `/usr/lib` paths; no iOS runtime build is established.

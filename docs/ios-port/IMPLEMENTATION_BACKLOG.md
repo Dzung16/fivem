@@ -69,6 +69,11 @@ Do not mark a dependency ported because headers exist or a non-Windows Premake b
 
 - NUI Core currently links desktop CEF artifacts and uses MSVC delay-load directives; an iOS webview host and message bridge are not implemented. See `NUI_CEF_PORTABILITY_AUDIT.md`.
 
+## Host integration decision
+
+- `ADR-001_HOST_INTEGRATION.md` records the current decision: no GTA iOS host bridge/native invoker/renderer hook until a documented and permitted host API or controlled host build is verified.
+- Public Five Star Port material describes a separate ARM64/Metal host and a discontinuation notice; Phase 0 remains BLOCKED. See `PHASE0_HOST_FEASIBILITY.md`.
+
 ## Current blockers
 
 1. The source audit identifies desktop GTA V hooks, Win32/D3D11/Raw Input dependencies and x64 pattern scanning in the existing game integration.

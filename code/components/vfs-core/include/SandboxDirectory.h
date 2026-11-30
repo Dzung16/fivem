@@ -3,7 +3,11 @@
 #include <SandboxPathPolicy.h>
 
 #include <cerrno>
+#include <cstdint>
+#include <dirent.h>
 #include <fcntl.h>
+#include <cstring>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <sys/stat.h>
@@ -256,6 +260,84 @@ inline bool GetStatBeneath(int rootFd, std::string_view relativePath, struct sta
         return false;
     }
     return true;
+}
+
+struct DirectoryEntry
+{
+    std::string name;
+    bool isDirectory = false;
+    uint64_t length = 0;
+};
+
+class DirectoryIterator
+{
+public:
+    explicit DirectoryIterator(DIR* directory)
+        : m_directory(directory)
+    {
+    }
+
+    ~DirectoryIterator()
+    {
+        if (m_directory)
+        {
+            closedir(m_directory);
+        }
+    }
+
+    DirectoryIterator(const DirectoryIterator&) = delete;
+    DirectoryIterator& operator=(const DirectoryIterator&) = delete;
+
+    bool Next(DirectoryEntry& entry)
+    {
+        if (!m_directory)
+        {
+            return false;
+        }
+
+        dirent* item = nullptr;
+        while ((item = readdir(m_directory)) != nullptr)
+        {
+            if (strcmp(item->d_name, ".") == 0 || strcmp(item->d_name, "..") == 0)
+            {
+                continue;
+            }
+
+            struct stat statBuffer{};
+            if (fstatat(dirfd(m_directory), item->d_name, &statBuffer, AT_SYMLINK_NOFOLLOW) != 0 || S_ISLNK(statBuffer.st_mode))
+            {
+                continue;
+            }
+
+            entry.name = item->d_name;
+            entry.isDirectory = S_ISDIR(statBuffer.st_mode);
+            entry.length = static_cast<uint64_t>(statBuffer.st_size);
+            return true;
+        }
+
+        return false;
+    }
+
+private:
+    DIR* m_directory = nullptr;
+};
+
+inline std::unique_ptr<DirectoryIterator> OpenDirectoryIteratorBeneath(int rootFd, std::string_view relativePath)
+{
+    const int directoryFd = OpenDirectoryBeneath(rootFd, relativePath);
+    if (directoryFd < 0)
+    {
+        return nullptr;
+    }
+
+    DIR* directory = fdopendir(directoryFd);
+    if (!directory)
+    {
+        close(directoryFd);
+        return nullptr;
+    }
+
+    return std::make_unique<DirectoryIterator>(directory);
 }
 
 }

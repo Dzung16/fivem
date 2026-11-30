@@ -78,6 +78,24 @@ The VFS mapping also inherits the unresolved need for a concrete sandbox-safe VF
 
 `ExtDownloader.cpp` contains a WebSocket++/Asio JSON-RPC downloader implementation under `#if 0`. That code is excluded from compilation in this source file. Its presence and the manifest's WebSocket++ dependency do not establish an active WebSocket resource-download path. Confirm actual call sites and intended feature status before carrying this implementation into the iOS dependency plan.
 
+## HTTP transport follow-up
+
+Additional files inspected: `http-client/include/HttpClient.h`, `src/HttpClient.cpp`, `component.json`, and the component's test file.
+
+### Event-loop and request model
+
+The HTTP component uses libcurl's multi-socket API integrated with a libuv loop obtained from `net::UvLoopManager`. Socket readiness and curl timeout callbacks drive transfers; a TBB concurrent queue is used to move curl handles onto the loop. The public request options expose headers, response headers/code, progress and streaming callbacks, no-response timeout, weight, max file size, IPv4 selection, error-body/raw-body options, and redirect-following. Requests support GET, POST, custom methods, VFS file output, abort, completion callbacks, and a manual start/wait interface.
+
+This is more than a simple curl wrapper: the iOS port must prove libuv loop lifecycle, callback thread affinity, cancellation, and safe shutdown. `HttpClient::~HttpClient()` is empty in the inspected implementation while construction enqueues loop setup work capturing `this`; the ownership and shutdown contract therefore needs explicit investigation before adapting it to an app lifecycle. The public `Wait()` helper polls `HasCompleted()` with `std::this_thread::yield()`, so it should not be used on a UI thread.
+
+### Critical transport security finding
+
+`SetupCURLHandle` explicitly sets both `CURLOPT_SSL_VERIFYPEER` and `CURLOPT_SSL_VERIFYHOST` to `0`. In this inspected implementation, HTTPS peer and hostname verification are disabled for requests using this shared setup path. This is a security issue independent of iOS portability: a port must not silently preserve this behavior. Before any network-enabled release, define and test certificate-chain and hostname verification using a trusted CA configuration / supported Apple trust integration, including failure tests for invalid certificates and hostnames. Do not treat a successful HTTPS request with verification disabled as a valid TLS test.
+
+### Test status
+
+`httpclient_tests.cpp` is entirely wrapped in `#if 0`; it does not provide active test coverage in this source configuration. No active test evidence was found in this file for certificate validation, redirect policy, abort races, callback threading, file writes, or shutdown.
+
 ## Portability classification
 
 | Area | Source evidence | Current classification |

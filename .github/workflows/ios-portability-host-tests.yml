@@ -6,6 +6,11 @@ on:
     paths:
       - "code/components/vfs-core/include/SandboxPathPolicy.h"
       - "code/components/vfs-core/include/SandboxDirectory.h"
+      - "code/components/vfs-core/include/SandboxVfsDevice.h"
+      - "code/components/vfs-core/src/SandboxVfsDevice.Posix.cpp"
+      - "code/components/vfs-core/src/VFSDevice.cpp"
+      - "code/tests/ios-portability/SandboxVfsDeviceTests.cpp"
+      - "code/tests/ios-portability/stubs/**"
       - "code/tests/ios-portability/**"
       - ".github/workflows/ios-portability-host-tests.yml"
   pull_request:

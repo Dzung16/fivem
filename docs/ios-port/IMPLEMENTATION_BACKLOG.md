@@ -53,6 +53,12 @@ Do not mark a dependency ported because headers exist or a non-Windows Premake b
 | GAME-005 | Renderer adapter | FiveM UI composes with the game's supported render surface/lifecycle |
 | GAME-006 | Session/network integration | Test-server handshake and session lifecycle verified against the host game's supported model |
 
+## Runtime dependency audit notes
+
+- Mono's generic non-Windows build rule points to Linux `/usr/include` and `/usr/lib` paths; no iOS runtime build is established.
+- V8 12.4 vendor rules do not define an Apple arm64 library build; non-Windows link names alone are insufficient.
+- Details and acceptance tests: `SCRIPT_RUNTIME_PORTABILITY_AUDIT.md`.
+
 ## Current blockers
 
 1. The source audit identifies desktop GTA V hooks, Win32/D3D11/Raw Input dependencies and x64 pattern scanning in the existing game integration.

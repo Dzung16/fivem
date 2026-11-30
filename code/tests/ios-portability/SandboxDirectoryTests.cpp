@@ -1,6 +1,7 @@
 #include <SandboxDirectory.h>
 
 #include <filesystem>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 
@@ -64,6 +65,17 @@ int main()
     success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "../outside/secret", O_RDONLY) < 0, "reject parent traversal");
     success &= Check(!vfs::sandbox::CreateDirectoriesBeneath(rootFd, "../../outside/new"), "reject traversal while creating directories");
 
+    struct stat fileStat{};
+    success &= Check(vfs::sandbox::GetStatBeneath(rootFd, "mods/vehicles/test.txt", fileStat), "stat file beneath root");
+    success &= Check(S_ISREG(fileStat.st_mode) && fileStat.st_size == 11, "verify file metadata");
+    success &= Check(vfs::sandbox::RenameFileBeneath(rootFd, "mods/vehicles/test.txt", "mods/vehicles/renamed.txt"), "rename within root");
+    success &= Check(vfs::sandbox::GetStatBeneath(rootFd, "mods/vehicles/renamed.txt", fileStat), "stat renamed file");
+    success &= Check(!vfs::sandbox::RenameFileBeneath(rootFd, "mods/vehicles/renamed.txt", "../outside/escaped.txt"), "reject rename destination traversal");
+    success &= Check(vfs::sandbox::RemoveFileBeneath(rootFd, "mods/vehicles/renamed.txt"), "remove file beneath root");
+    success &= Check(!vfs::sandbox::GetStatBeneath(rootFd, "mods/vehicles/renamed.txt", fileStat), "removed file no longer exists");
+    success &= Check(vfs::sandbox::CreateDirectoriesBeneath(rootFd, "empty/sub"), "create directory for removal test");
+    success &= Check(vfs::sandbox::RemoveDirectoryBeneath(rootFd, "empty/sub"), "remove empty directory beneath root");
+
     const std::filesystem::path outsideSecret = outside / "secret.txt";
     {
         const int fd = open(outsideSecret.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
@@ -81,6 +93,8 @@ int main()
     success &= Check(!vfs::sandbox::CreateDirectoriesBeneath(rootFd, "linked-dir/new"), "reject symlink during directory creation");
     success &= Check(symlink(outsideSecret.c_str(), (root / "linked-file").c_str()) == 0, "create file symlink");
     success &= Check(vfs::sandbox::OpenFileBeneath(rootFd, "linked-file", O_RDONLY) < 0, "reject final symlink");
+    success &= Check(!vfs::sandbox::GetStatBeneath(rootFd, "linked-file", fileStat), "reject symlink metadata lookup");
+    success &= Check(!vfs::sandbox::RenameFileBeneath(rootFd, "mods/vehicles", "linked-dir/renamed"), "reject rename through symlinked parent");
 
     close(rootFd);
     std::filesystem::remove_all(base);

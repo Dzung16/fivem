@@ -54,13 +54,34 @@ inline int OpenFileBeneath(int rootFd, std::string_view relativePath, int flags,
     }
 
     const std::string leaf = normalized.substr(componentStart);
-    const int result = openat(currentFd, leaf.c_str(), flags | O_NOFOLLOW | O_CLOEXEC, mode);
+    // O_NONBLOCK prevents a hostile FIFO from blocking before its type is checked.
+    const int result = openat(currentFd, leaf.c_str(), flags | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, mode);
     const int openError = errno;
     close(currentFd);
     if (result < 0)
     {
         errno = openError;
+        return -1;
     }
+
+    struct stat statBuffer{};
+    if (fstat(result, &statBuffer) != 0)
+    {
+        const int statError = errno;
+        close(result);
+        errno = statError;
+        return -1;
+    }
+
+    const bool isDirectoryRequest = (flags & O_DIRECTORY) != 0;
+    const bool validType = isDirectoryRequest ? S_ISDIR(statBuffer.st_mode) : S_ISREG(statBuffer.st_mode);
+    if (!validType)
+    {
+        close(result);
+        errno = EACCES;
+        return -1;
+    }
+
     return result;
 }
 
@@ -271,11 +292,11 @@ inline bool GetStatBeneath(int rootFd, std::string_view relativePath, struct sta
         return false;
     }
 
-    const bool isSymlink = S_ISLNK(statBuffer.st_mode);
+    const bool validType = S_ISREG(statBuffer.st_mode) || S_ISDIR(statBuffer.st_mode);
     close(parentFd);
-    if (isSymlink)
+    if (!validType)
     {
-        errno = ELOOP;
+        errno = EACCES;
         return false;
     }
     return true;
@@ -323,7 +344,8 @@ public:
             }
 
             struct stat statBuffer{};
-            if (fstatat(dirfd(m_directory), item->d_name, &statBuffer, AT_SYMLINK_NOFOLLOW) != 0 || S_ISLNK(statBuffer.st_mode))
+            if (fstatat(dirfd(m_directory), item->d_name, &statBuffer, AT_SYMLINK_NOFOLLOW) != 0 ||
+                (!S_ISREG(statBuffer.st_mode) && !S_ISDIR(statBuffer.st_mode)))
             {
                 continue;
             }

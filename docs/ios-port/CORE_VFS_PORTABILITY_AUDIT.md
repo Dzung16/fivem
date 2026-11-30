@@ -76,6 +76,12 @@ Its component build rule also adds Botan include paths and links Botan, although
 
 The inspected minizip rule compiles common sources and adds Win32-specific OS/stream files only for Windows. Its actual Apple behavior remains unverified. The inspected Botan vendor rule has Windows and Linux source-selection branches but no explicit Apple source branch, and includes non-Windows SSE compiler flags. This is a significant iOS/ARM64 build blocker until corrected or replaced.
 
+## 5A. Concrete Device inventory follow-up
+
+The follow-up inventory is committed in `VFS_CONCRETE_DEVICE_INVENTORY.md`. It identifies the existing POSIX `LocalDevice` under `vfs-impl-server`, not a proven GTA client implementation. It is not sandbox-safe as written: it forwards caller paths directly to POSIX APIs, has no app-container root policy, and does not enforce symlink containment.
+
+The inventory also found a likely inverted return expression in POSIX `LocalDevice::RenameFile` (`rename(...) != 0`), incomplete directory entry lengths, and unsupported bulk writes. These are static source findings, not runtime-confirmed defects. A dedicated Apple adapter should be designed and tested rather than copying this implementation wholesale.
+
 ## 6. Proposed VFS port plan
 
 | ID | Work | Acceptance |

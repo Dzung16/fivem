@@ -154,6 +154,25 @@ inline bool OpenParentBeneath(int rootFd, std::string_view relativePath, int& pa
     return parentFd >= 0;
 }
 
+inline bool CreateDirectoryBeneath(int rootFd, std::string_view relativePath, mode_t mode = 0700)
+{
+    int parentFd = -1;
+    std::string leaf;
+    if (!OpenParentBeneath(rootFd, relativePath, parentFd, leaf))
+    {
+        return false;
+    }
+
+    const bool success = mkdirat(parentFd, leaf.c_str(), mode) == 0;
+    const int operationError = errno;
+    close(parentFd);
+    if (!success)
+    {
+        errno = operationError;
+    }
+    return success;
+}
+
 inline bool RemoveFileBeneath(int rootFd, std::string_view relativePath)
 {
     int parentFd = -1;

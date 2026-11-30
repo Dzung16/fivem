@@ -25,7 +25,7 @@ These tasks may proceed only as standalone engineering work while the host gate 
 | CORE-001 | Map resource-core dependency closure | Trace `citizen:resources:core`, `vfs:core`, `net:base`, `net:packet`, EASTL, MessagePack, cpp-url, pplx, TBB and Boost dependencies | Dependency table with source paths and platform-specific edges |
 | CORE-002 | Identify pure resource lifecycle code | Separate metadata, dependency ordering, start/stop state and event dispatch from game-native calls | Source map plus unit-testable seams; no behavior change |
 | CORE-003 | Audit VFS contract | Trace virtual paths, mounts, cache, atomic writes and sandbox assumptions | Platform-neutral VFS contract and iOS sandbox mapping proposal |
-| CORE-004 | Audit resource-client boundary | Trace HTTP, WebSocket, LevelDB and scripting dependencies from `citizen-resources-client/component.json` | Explicit dependency graph and replacement/port decisions |
+| CORE-004 | Audit resource-client boundary | Trace HTTP, WebSocket, LevelDB and scripting dependencies from `citizen-resources-client/component.json` | Initial source audit committed in `CORE_RESOURCE_CLIENT_AUDIT.md`; active device path and full HTTP call graph remain open |
 | CORE-005 | Define host-independent tests | Resource start/stop, dependency failure/cycles, event delivery, path traversal rejection and storage errors | Tests run on a supported development host; results recorded separately from iOS tests |
 
 ## Priority 2 — Target-ABI dependency proof

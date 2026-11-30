@@ -1,0 +1,110 @@
+# Resource Client Portability Audit
+
+Branch: `dyza16-ios`  
+Status: static source audit only; no iOS compile, device test, or GTA V integration test.
+
+## Scope inspected
+
+- `code/components/citizen-resources-client/component.json`
+- `code/components/citizen-resources-client/component.lua`
+- `include/ResourceCache.h`
+- `include/ResourceCacheDevice.h`
+- `include/ResourceCacheDeviceV2.h`
+- `src/CachedResourceMounter.cpp`
+- `src/ResourceCache.cpp`
+- `src/ResourceCacheDevice.cpp`
+- `src/ResourceCacheDeviceV2.cpp`
+- `src/LevelDBVFSEnvironment.cpp`
+- `src/ExtDownloader.cpp`
+- `code/components/http-client/component.json`
+
+This is a targeted source pass, not a complete transitive dependency or call-site audit.
+
+## Dependency closure visible in manifests
+
+`citizen:resources:client` directly declares:
+
+- `fx[2]`
+- `citizen:resources:core`
+- `http-client`
+- `vendor:leveldb`
+- `vendor:msgpack-c`
+- `citizen:scripting:core`
+- `vendor:websocketpp`
+- `vendor:boost_system`
+- `vendor:boost_program_options`
+- `vendor:boost_random`
+- `scripting`
+
+Its `component.lua` adds `vendor:openssl_crypto`.
+
+`http-client` declares `fx[2]`, `vfs:core`, `vendor:curl`, and `vendor:tbb`.
+
+The manifest names are not proof that these libraries have an iOS-compatible build. The client closure also inherits the unresolved platform constraints already recorded for VFS, TBB, Boost, and `fx[2]`.
+
+## Runtime responsibilities and portability findings
+
+### 1. Resource download and cache path
+
+`CachedResourceMounter.cpp` uses `skyr::make_url` to parse resource URIs, constructs resource objects from cached entries, opens downloaded `resource.rpf` files through `vfs::RagePackfile`, mounts them into VFS, and then calls `Resource::LoadFrom`. Download/status callbacks and a limited scheduler are also wired here.
+
+The implementation depends on PPL/concurrency scheduling and game-facing streaming events (`StreamingEvents.h`, `ICoreGameInit.h`). It is not a standalone downloader that can be lifted into an iOS app without separating host/game callbacks and defining the resource-loading contract.
+
+### 2. Persistent resource index
+
+`ResourceCache` opens a LevelDB database below `<cachePath>/db/` and supplies a custom VFS-backed LevelDB environment. It repairs a corrupt or I/O-failing database, and on repair failure attempts to destroy and reopen it. Cache entries are stored under hash and URL keys; the cache uses MessagePack serialization and SHA-1 hashes.
+
+The custom environment maps LevelDB file operations onto VFS Device methods. Its required operations include sequential and random reads, writable files, logger creation, existence checks, directory enumeration, file/directory deletion and creation, file size, rename, and lock/unlock. This means an iOS storage implementation must satisfy LevelDB's full operational contract, not merely expose a read/write file API.
+
+### 3. Legacy cache device
+
+`ResourceCacheDevice.h/.cpp` uses Win32 `HANDLE` event objects (`CreateEvent`, `CloseHandle`, `WaitForSingleObject`, `ResetEvent`, `SetEvent`) to coordinate asynchronous fetch state. The implementation also uses Windows multimedia timing (`timeGetTime`), `Sleep`, the game initialization singleton, HTTP client callbacks, and resource-cache VFS operations.
+
+These are direct source-level portability blockers for an iOS target. Replaceable synchronization and timing abstractions should be introduced behind a narrow interface; game initialization and connection-token access must remain in a separate host adapter.
+
+### 4. Cache Device V2
+
+`ResourceCacheDeviceV2.cpp` is also coupled to Microsoft Concurrency Runtime facilities: `concurrency::task`, task completion events, agents/timers/calls, resumable support, and concurrent queues. It includes `mmsystem.h` and uses `timeGetTime` in its download path. The stream adapter itself is read-only (`CreateStream` returns empty); it fetches entries and then reads from the underlying VFS device.
+
+Do not assume that changing the compiler target makes this runtime available on iOS. The scheduler/task model needs an explicit replacement or a proven supported Apple implementation before this component can be built.
+
+### 5. LevelDB VFS environment has a Windows-specific seam
+
+`LevelDBVFSEnvironment.cpp` implements most filesystem calls through VFS, which is a useful abstraction boundary. However, it includes `ErrorFormat.Win32.h`; its non-debug lock path creates a VFS file and reports failure using `GetLastError()` plus Win32 error formatting. The file lock implementation is therefore not yet platform-neutral. The debug path bypasses the actual lock, so a debug-only build would not validate production locking semantics.
+
+The VFS mapping also inherits the unresolved need for a concrete sandbox-safe VFS Device with correct enumeration, rename, metadata, directory and locking behavior.
+
+### 6. External downloader is not evidence of a working WebSocket client
+
+`ExtDownloader.cpp` contains a WebSocket++/Asio JSON-RPC downloader implementation under `#if 0`. That code is excluded from compilation in this source file. Its presence and the manifest's WebSocket++ dependency do not establish an active WebSocket resource-download path. Confirm actual call sites and intended feature status before carrying this implementation into the iOS dependency plan.
+
+## Portability classification
+
+| Area | Source evidence | Current classification |
+|---|---|---|
+| Resource URI / entry-list logic | URI parsing, maps, entry metadata | Candidate for host-independent isolation; not yet tested |
+| Packfile mounting and resource load | VFS RagePackfile + Resource::LoadFrom | Host/resource-runtime coupled |
+| HTTP transport | http-client -> curl + TBB | Dependency port unproven; host callbacks also present |
+| Cache index | LevelDB + MessagePack + SHA-1 | Potentially portable libraries, but VFS Env and target build unproven |
+| Legacy async fetch | Win32 HANDLE events, Sleep, timeGetTime | Direct iOS blocker |
+| V2 async fetch | Microsoft Concurrency Runtime, mmsystem.h | Direct iOS blocker |
+| LevelDB locking | VFS file lock + Win32 error formatting | Requires platform abstraction and production lock test |
+| WebSocket downloader | implementation wrapped in `#if 0` | Disabled code; not evidence of active feature |
+
+## Recommended next steps
+
+1. Trace all construction and registration call sites for `ResourceCacheDevice`, `ResourceCacheDeviceV2`, `CachedResourceMounter`, and `GetVFSEnvironment`; identify which device path is actually active in the target client configuration.
+2. Trace the complete `HttpClient` API and curl/TLS implementation, including cancellation, progress callbacks, certificate validation, redirects, headers, and shutdown behavior.
+3. Define platform-neutral interfaces for async event/wait, monotonic time, scheduler/task execution, and cache storage. Keep GTA connection-token/game-init calls outside those interfaces.
+4. Build an isolated LevelDB+VFS test harness on a supported Apple target before selecting a replacement. Test open/reopen, recovery, concurrent access, lock contention, rename, directory listing, and interrupted writes.
+5. Only after the target ABI and library versions are proven, decide whether to port the existing client device implementations or replace their async layer.
+6. Keep game resource mounting blocked on the host feasibility gate. A portable cache downloader alone is not a working FiveM game client.
+
+## Acceptance status
+
+- Source-audited: selected Resource Client files and manifests listed above.
+- Compiled: not demonstrated.
+- Tested on iOS: not demonstrated.
+- Verified in GTA V: not demonstrated.
+
+No production code was changed in this audit. The Windows build graph must remain unchanged during future isolation work.

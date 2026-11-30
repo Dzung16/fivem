@@ -96,6 +96,18 @@ This is more than a simple curl wrapper: the iOS port must prove libuv loop life
 
 `httpclient_tests.cpp` is entirely wrapped in `#if 0`; it does not provide active test coverage in this source configuration. No active test evidence was found in this file for certificate validation, redirect policy, abort races, callback threading, file writes, or shutdown.
 
+### Cache device registration and host coupling
+
+A follow-up read of the complete V2 source shows:
+
+- `MountResourceCacheDeviceV2(cache)` mounts two devices: blocking `cache:/` and nonblocking `cache_nb:/`.
+- The legacy `CachedResourceMounter` constructor calls `MountResourceCacheDevice(m_resourceCache)`; the complete implementation/call graph for that legacy mount helper still needs to be traced.
+- V2 resolves each resource file through the global `fx::ResourceManager` instance, reads the `ResourceCacheEntryList` attached to the resource, and adds `X-CitizenFX-Token` from `ICoreGameInit` when present.
+- V2 uses `HttpClient::DoFileGetRequest` to stream the response directly into a VFS Device, tracks active request handles by reference hash, supports priority updates, and awaits a Microsoft Concurrency Runtime task completion event.
+- V2 also exposes VFS extension controls for Rage page flags, async read requests, last error, request weight, and cache debug information. These controls are part of the GTA resource-loading contract and cannot be replaced by a generic file downloader.
+
+This confirms a useful split for future work: HTTP transfer and hash-verified cache storage can potentially be separated from game-specific resource metadata, connection-token retrieval, Rage page flags, and loader callbacks. The actual selection and activation of legacy versus V2 mounts remains an open call-site audit item.
+
 ## Portability classification
 
 | Area | Source evidence | Current classification |
